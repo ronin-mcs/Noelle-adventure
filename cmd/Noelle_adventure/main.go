@@ -33,7 +33,7 @@ func (g *Game) Update() error {
 	g.player.ApplyInput(player.Input{
 		Left:  g.keys.A > 0,
 		Right: g.keys.D > 0,
-		Up:    g.keys.W == 1,
+		Up:    g.keys.W > 0,
 		Down:  g.keys.S > 0,
 	})
 	g.player.ApplyGravity()
@@ -43,9 +43,11 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
+	camera := newCamera(g.player, &g.room)
+
 	screen.Fill(color.RGBA{R: 18, G: 18, B: 24, A: 255})
-	drawRoom(screen, &g.room)
-	ebitenutil.DrawRect(screen, g.player.X, g.player.Y, g.player.W, g.player.H, color.RGBA{R: 220, G: 70, B: 95, A: 255})
+	drawRoom(screen, &g.room, camera)
+	drawPlayer(screen, g.player, camera)
 	ebitenutil.DebugPrint(screen, "A/D: move  W: jump")
 }
 
@@ -68,25 +70,6 @@ func updateHeldKey(current int, pressed bool) int {
 	return current + 1
 }
 
-func drawRoom(screen *ebiten.Image, room *rooms.Room) {
-	for tileY, row := range room.Tiles {
-		for tileX, tile := range row {
-			if tile != rooms.TileSolid {
-				continue
-			}
-
-			ebitenutil.DrawRect(
-				screen,
-				float64(tileX*rooms.TileSize),
-				float64(tileY*rooms.TileSize),
-				rooms.TileSize,
-				rooms.TileSize,
-				color.RGBA{R: 92, G: 96, B: 110, A: 255},
-			)
-		}
-	}
-}
-
 func newGame() *Game {
 	return &Game{
 		player: player.Player{
@@ -95,25 +78,7 @@ func newGame() *Game {
 			W: 12,
 			H: 24,
 		},
-		room: rooms.Room{
-			Tiles: [][]rooms.Tile{
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-				{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-				{1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
-			},
-		},
+		room: *rooms.NewRoom(48, 16),
 	}
 }
 
